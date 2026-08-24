@@ -39,3 +39,7 @@ target_link_options(pixelfire PRIVATE
 
 target_link_libraries(pixelfire PRIVATE SDL3::SDL3)
 
+# particle.c uses functions from the platform math library (for example sincos).
+if(UNIX AND NOT APPLE)
+    target_link_libraries(pixelfire PRIVATE m)
+endif()
