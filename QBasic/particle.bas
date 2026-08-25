@@ -3,6 +3,7 @@
 '==========================================================
 
 $RESIZE:ON
+$CONSOLE
 
 CONST ScrW = 800
 CONST ScrH = 600
@@ -22,8 +23,21 @@ DIM SHARED buffer(0 TO ScrW * ScrH - 1) AS LONG
 DIM SHARED backbuf(0 TO ScrW * ScrH - 1) AS LONG
 DIM SHARED hue AS DOUBLE
 DIM SHARED canvas AS LONG
+DIM fpsStart AS DOUBLE
+DIM fpsFrames AS LONG
+DIM fpsReported AS _BYTE
+DIM commandLine AS STRING
 
 RANDOMIZE TIMER
+
+' The QB64 version is already unrestricted. Accept the same flag used by the
+' other implementations so benchmark commands remain consistent.
+commandLine = UCASE$(LTRIM$(RTRIM$(COMMAND$)))
+IF commandLine <> "" AND commandLine <> "--UNCAPPED" THEN
+    _DEST _CONSOLE
+    PRINT "Usage: particle-fire-qbasic [--uncapped]"
+    END
+END IF
 
 ' Create the visible screen
 SCREEN _NEWIMAGE(ScrW, ScrH, 32)
@@ -42,6 +56,7 @@ FOR i = 0 TO NPART - 1
 NEXT
 
 hue = 0.0
+fpsStart = TIMER
 
 '==================== MAIN LOOP ====================
 DO
@@ -61,10 +76,29 @@ DO
     _PUTIMAGE (0, 0), canvas
     _DISPLAY
 
+    fpsFrames = fpsFrames + 1
+    fpsNow# = TIMER
+    fpsElapsed# = fpsNow# - fpsStart
+    IF fpsElapsed# < 0 THEN fpsElapsed# = fpsElapsed# + 86400
+    IF fpsElapsed# >= 1 THEN
+        fps# = fpsFrames / fpsElapsed#
+        _DEST _CONSOLE
+        PRINT CHR$(13); "FPS: "; LTRIM$(STR$(INT(fps# * 10 + .5) / 10)); "   ";
+        _DEST 0
+        fpsStart = fpsNow#
+        fpsFrames = 0
+        fpsReported = -1
+    END IF
+
     IF _KEYDOWN(27) THEN EXIT DO          ' ESC to quit
 LOOP
 
 ' Clean up
+IF fpsReported THEN
+    _DEST _CONSOLE
+    PRINT
+    _DEST 0
+END IF
 _FREEIMAGE canvas
 END
 

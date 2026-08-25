@@ -1,5 +1,8 @@
+import argparse
 import math
 import random
+import time
+
 import numpy as np
 import pygame
 
@@ -123,6 +126,14 @@ def blur(buf: np.ndarray):
 # Main
 # -------------------------------------------------
 def main():
+    parser = argparse.ArgumentParser(description="Particle Fire")
+    parser.add_argument(
+        "--uncapped",
+        action="store_true",
+        help="disable the 60 FPS frame limiter",
+    )
+    args = parser.parse_args()
+
     WIDTH, HEIGHT = 800, 600
     N_PARTICLES = 2000
 
@@ -137,6 +148,9 @@ def main():
     swarm = Swarm(N_PARTICLES)
 
     running = True
+    fps_start = time.perf_counter()
+    fps_frames = 0
+    fps_reported = False
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -152,7 +166,21 @@ def main():
         pygame.surfarray.blit_array(screen, np.transpose(buf, (1, 0, 2)))
         pygame.display.flip()
 
-        clock.tick(60)
+        if not args.uncapped:
+            clock.tick(60)
+
+        fps_frames += 1
+        fps_now = time.perf_counter()
+        fps_elapsed = fps_now - fps_start
+        if fps_elapsed >= 1.0:
+            fps = fps_frames / fps_elapsed
+            print(f"\rFPS: {fps:6.1f}", end="", flush=True)
+            fps_start = fps_now
+            fps_frames = 0
+            fps_reported = True
+
+    if fps_reported:
+        print()
 
     pygame.quit()
 

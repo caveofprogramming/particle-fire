@@ -269,8 +269,6 @@ bool gs_draw(gs_graphics *g)
     SDL_RenderTexture(g->renderer, g->texture, NULL, NULL);
     SDL_RenderPresent(g->renderer);
 
-    SDL_Delay(2);
-
     return true;
 }
 
